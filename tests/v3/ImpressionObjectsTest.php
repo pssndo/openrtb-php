@@ -133,6 +133,16 @@ class ImpressionObjectsTest extends TestCase
         $this->assertEquals('p1', $parsedPlacement->getTagid());
     }
 
+    public function testDealKeepsTheOpenRtb3FloorNames(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setFlr(1.5)->setFlrcur('EUR');
+
+        $this->assertSame(['id' => 'deal-1', 'flr' => 1.5, 'flrcur' => 'EUR'], $deal->toArray());
+        $this->assertSame('float', Deal::getSchema()['flr']);
+        $this->assertSame('string', Deal::getSchema()['flrcur']);
+        $this->assertArrayNotHasKey('bidfloor', Deal::getSchema());
+    }
+
     public function testSpecObject(): void
     {
         // Test all Spec object fields including the newly added ones

@@ -5,7 +5,11 @@ declare(strict_types=1);
 namespace OpenRTB\Tests\v26\Impression;
 
 use OpenRTB\Common\Resources\Ext;
+use OpenRTB\v26\BidRequest;
 use OpenRTB\v26\Impression\Deal;
+use OpenRTB\v26\Impression\Imp;
+use OpenRTB\v26\Impression\Pmp;
+use OpenRTB\v26\Util\Parser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -19,10 +23,12 @@ final class DealTest extends TestCase
 
         $this->assertArrayHasKey('id', $schema);
         $this->assertEquals('string', $schema['id']);
-        $this->assertArrayHasKey('flr', $schema);
-        $this->assertEquals('float', $schema['flr']);
-        $this->assertArrayHasKey('flrcur', $schema);
-        $this->assertEquals('string', $schema['flrcur']);
+        $this->assertArrayHasKey('bidfloor', $schema);
+        $this->assertEquals('float', $schema['bidfloor']);
+        $this->assertArrayHasKey('bidfloorcur', $schema);
+        $this->assertEquals('string', $schema['bidfloorcur']);
+        $this->assertArrayNotHasKey('flr', $schema);
+        $this->assertArrayNotHasKey('flrcur', $schema);
         $this->assertArrayHasKey('at', $schema);
         $this->assertEquals('int', $schema['at']);
         $this->assertArrayHasKey('wseat', $schema);
@@ -61,6 +67,37 @@ final class DealTest extends TestCase
         $deal = new Deal();
         $deal->setBidfloor(4.56);
         $this->assertEquals(4.56, $deal->getBidfloor());
+    }
+
+    public function testSerialisesTheFloorAsBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Deal())
+            ->setId('deal-1')
+            ->setBidfloor(1.5)
+            ->setBidfloorcur('EUR');
+
+        $this->assertSame(['id' => 'deal-1', 'bidfloor' => 1.5, 'bidfloorcur' => 'EUR'], $deal->toArray());
+        $this->assertSame('{"id":"deal-1","bidfloor":1.5,"bidfloorcur":"EUR"}', $deal->toJson());
+    }
+
+    public function testDealInsideABidRequestIsSentWithBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setBidfloor(2.25)->setBidfloorcur('DKK');
+        $imp = (new Imp())->setId('imp-1')->setPmp((new Pmp())->setPrivateAuction(1)->setDeals([$deal]));
+        $request = (new BidRequest())->setId('req-1')->addImp($imp);
+
+        $this->assertSame(
+            '{"id":"req-1","imp":[{"id":"imp-1","pmp":{"private_auction":1,"deals":[{"id":"deal-1","bidfloor":2.25,"bidfloorcur":"DKK"}]}}]}',
+            $request->toJson()
+        );
+    }
+
+    public function testHydratedFromJsonReadsBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'bidfloor' => 1.5, 'bidfloorcur' => 'EUR'], Deal::class);
+
+        $this->assertSame(1.5, $deal->getBidfloor());
+        $this->assertSame('EUR', $deal->getBidfloorcur());
     }
 
     public function testSetBidfloorcur(): void

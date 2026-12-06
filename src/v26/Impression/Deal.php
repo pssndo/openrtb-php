@@ -19,6 +19,8 @@ class Deal extends CommonDeal
     protected static function getBaseSchema(): array
     {
         return [
+            'bidfloor' => 'float',
+            'bidfloorcur' => 'string',
             'at' => 'int',
             'ext' => Ext::class,
         ];
@@ -26,27 +28,29 @@ class Deal extends CommonDeal
 
     public static function getSchema(): array
     {
-        return array_merge(CommonDeal::getBaseSchema(), static::getBaseSchema());
+        $commonSchema = array_diff_key(CommonDeal::getBaseSchema(), array_flip(['flr', 'flrcur']));
+
+        return array_merge($commonSchema, static::getBaseSchema());
     }
 
     public function setBidfloor(float $bidfloor): static
     {
-        return $this->set('flr', $bidfloor);
+        return $this->set('bidfloor', $bidfloor);
     }
 
     public function getBidfloor(): ?float
     {
-        return $this->get('flr');
+        return $this->get('bidfloor');
     }
 
     public function setBidfloorcur(string $bidfloorcur): static
     {
-        return $this->set('flrcur', $bidfloorcur);
+        return $this->set('bidfloorcur', $bidfloorcur);
     }
 
     public function getBidfloorcur(): ?string
     {
-        return $this->get('flrcur');
+        return $this->get('bidfloorcur');
     }
 
     public function setAt(int $at): static
