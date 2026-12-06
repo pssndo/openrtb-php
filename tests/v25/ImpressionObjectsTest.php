@@ -917,6 +917,44 @@ class ImpressionObjectsTest extends TestCase
         $this->assertSame('DKK', $deal->getFlrcur());
     }
 
+    public function testDealSchemaUsesWadomainForTheAdvertiserDomains(): void
+    {
+        $schema = Deal::getSchema();
+
+        $this->assertSame(['string'], $schema['wadomain']);
+        $this->assertArrayNotHasKey('wadv', $schema);
+    }
+
+    public function testDealSerialisesTheAdvertiserDomainsAsWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadomain(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testDealSetWadomainAcceptsACollection(): void
+    {
+        $deal = (new Deal())->setWadomain(new Collection(['advertiser.com', 'other.com'], 'string'));
+
+        $this->assertSame(['wadomain' => ['advertiser.com', 'other.com']], $deal->toArray());
+    }
+
+    public function testDealHydratedFromJsonReadsWadomain(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], Deal::class);
+
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testDealSetWadvAndGetWadvAreAliasesOfWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadv(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadv()?->toArray());
+    }
+
     public function testPmpGetSchema(): void
     {
         $schema = Pmp::getSchema();

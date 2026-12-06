@@ -431,7 +431,7 @@ $deal = (new Deal())
     ->setBidfloorcur('USD')
     ->setAt(2) // Second price auction
     ->setWseat(['seat-1', 'seat-2']) // Whitelisted seats
-    ->setWadv(['advertiser1.com', 'advertiser2.com']); // Whitelisted advertisers
+    ->setWadomain(['advertiser1.com', 'advertiser2.com']); // Allowed advertiser domains
 
 $pmp = (new Pmp())
     ->setPrivateAuction(1)

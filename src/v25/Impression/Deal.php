@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\v25\Impression;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Deal as CommonDeal;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v25\Enums\AuctionType;
@@ -14,7 +15,7 @@ use OpenRTB\v25\Enums\AuctionType;
 class Deal extends CommonDeal
 {
     /**
-     * @return array<string, class-string|int|string>
+     * @return array<string, class-string|int|string|array<string>>
      */
     protected static function getBaseSchema(): array
     {
@@ -22,13 +23,14 @@ class Deal extends CommonDeal
             'bidfloor' => 'float',
             'bidfloorcur' => 'string',
             'at' => 'int',
+            'wadomain' => ['string'],
             'ext' => Ext::class,
         ];
     }
 
     public static function getSchema(): array
     {
-        $commonSchema = array_diff_key(CommonDeal::getBaseSchema(), array_flip(['flr', 'flrcur']));
+        $commonSchema = array_diff_key(CommonDeal::getBaseSchema(), array_flip(['flr', 'flrcur', 'wadv']));
 
         return array_merge($commonSchema, static::getBaseSchema());
     }
@@ -83,6 +85,38 @@ class Deal extends CommonDeal
     public function getFlrcur(): ?string
     {
         return $this->getBidfloorcur();
+    }
+
+    /** @param Collection<string>|array<string> $wadomain */
+    public function setWadomain(Collection|array $wadomain): static
+    {
+        return $this->set('wadomain', is_array($wadomain) ? $wadomain : $wadomain->toArray());
+    }
+
+    /** @return Collection<string>|null */
+    public function getWadomain(): ?Collection
+    {
+        return new Collection($this->get('wadomain') ?? [], 'string');
+    }
+
+    /**
+     * @deprecated OpenRTB 2.x names the advertiser domain allowlist wadomain; use setWadomain()
+     *
+     * @param Collection<string>|array<string> $wadv
+     */
+    public function setWadv(Collection|array $wadv): static
+    {
+        return $this->setWadomain($wadv);
+    }
+
+    /**
+     * @deprecated OpenRTB 2.x names the advertiser domain allowlist wadomain; use getWadomain()
+     *
+     * @return Collection<string>|null
+     */
+    public function getWadv(): ?Collection
+    {
+        return $this->getWadomain();
     }
 
     public function setAt(int $at): static
