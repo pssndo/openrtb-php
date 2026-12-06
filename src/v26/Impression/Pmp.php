@@ -45,10 +45,18 @@ class Pmp implements ObjectInterface
         return $this->set('deals', $deals);
     }
 
-    /** @return list<Deal>|null */
-    public function getDeals(): ?array
+    /** @return Collection<Deal>|null */
+    public function getDeals(): ?Collection
     {
-        return $this->get('deals');
+        $deals = $this->get('deals');
+        if ($deals instanceof Collection) {
+            return $deals;
+        }
+        if (is_array($deals)) {
+            return new Collection($deals, Deal::class);
+        }
+
+        return null;
     }
 
     public function setExt(Ext $ext): static

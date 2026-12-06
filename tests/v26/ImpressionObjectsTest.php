@@ -265,7 +265,7 @@ class ImpressionObjectsTest extends TestCase
             ->setExt($ext);
 
         $this->assertEquals(1, $pmp->getPrivateAuction());
-        $this->assertEquals([$deal], $pmp->getDeals());
+        $this->assertSame([$deal], $pmp->getDeals()?->all());
         $this->assertSame($ext, $pmp->getExt());
     }
 

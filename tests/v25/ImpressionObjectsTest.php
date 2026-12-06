@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v25;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v25\BidRequest;
 use OpenRTB\v25\Impression\Audio;
@@ -929,6 +930,37 @@ class ImpressionObjectsTest extends TestCase
     {
         $pmp = new Pmp();
         $this->assertNull($pmp->getDeals());
+    }
+
+    public function testPmpDealsHydratedFromJsonAreReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","pmp":{"private_auction":1,"deals":[{"id":"deal-1","bidfloor":1.5,"bidfloorcur":"EUR"}]}}]}';
+
+        $deals = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getPmp()?->getDeals();
+
+        $this->assertInstanceOf(Collection::class, $deals);
+        $this->assertCount(1, $deals);
+        $deal = $deals[0];
+        $this->assertInstanceOf(Deal::class, $deal);
+        $this->assertSame('deal-1', $deal->getId());
+        $this->assertSame(1.5, $deal->getBidfloor());
+    }
+
+    public function testPmpDealsSetAsAnArrayAreReturnedAsACollectionOfTheSameDeals(): void
+    {
+        $deal = (new Deal())->setId('deal-1');
+
+        $deals = (new Pmp())->setDeals([$deal])->getDeals();
+
+        $this->assertInstanceOf(Collection::class, $deals);
+        $this->assertSame([$deal], $deals->all());
+    }
+
+    public function testPmpDealsSetAsACollectionAreReturnedAsTheSameCollection(): void
+    {
+        $deals = new Collection([(new Deal())->setId('deal-1')], Deal::class);
+
+        $this->assertSame($deals, (new Pmp())->setDeals($deals)->getDeals());
     }
 
     public function testPmpSetExt(): void
