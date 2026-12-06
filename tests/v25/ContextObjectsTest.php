@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v25;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v25\Context\App;
 use OpenRTB\v25\Context\Content;
@@ -17,6 +18,7 @@ use OpenRTB\v25\Context\Source;
 use OpenRTB\v25\Context\SupplyChain;
 use OpenRTB\v25\Context\SupplyChain\Node;
 use OpenRTB\v25\Context\User;
+use OpenRTB\v25\Util\Parser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -722,6 +724,36 @@ class ContextObjectsTest extends TestCase
     {
         $schain = new SupplyChain();
         $this->assertNull($schain->getNodes());
+    }
+
+    public function testSupplyChainNodesHydratedFromJsonAreReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1"}],"source":{"schain":{"complete":1,"ver":"1.0","nodes":[{"asi":"exchange.example","sid":"seller-1","hp":1}]}}}';
+
+        $nodes = (new Parser())->parseBidRequest($json)->getSource()?->getSchain()?->getNodes();
+
+        $this->assertInstanceOf(Collection::class, $nodes);
+        $this->assertCount(1, $nodes);
+        $node = $nodes[0];
+        $this->assertInstanceOf(Node::class, $node);
+        $this->assertSame('exchange.example', $node->getAsi());
+    }
+
+    public function testSupplyChainNodesSetAsAnArrayAreReturnedAsACollectionOfTheSameNodes(): void
+    {
+        $node = (new Node())->setAsi('exchange.example');
+
+        $nodes = (new SupplyChain())->setNodes([$node])->getNodes();
+
+        $this->assertInstanceOf(Collection::class, $nodes);
+        $this->assertSame([$node], $nodes->all());
+    }
+
+    public function testSupplyChainNodesSetAsACollectionAreReturnedAsTheSameCollection(): void
+    {
+        $nodes = new Collection([(new Node())->setAsi('exchange.example')], Node::class);
+
+        $this->assertSame($nodes, (new SupplyChain())->setNodes($nodes)->getNodes());
     }
 
     public function testSupplyChainSetExt(): void

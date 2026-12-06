@@ -141,6 +141,36 @@ class ImpressionObjectsTest extends TestCase
         $this->assertNull($imp->getMetric());
     }
 
+    public function testImpMetricHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","metric":[{"type":"viewability","value":0.5}]}]}';
+
+        $metrics = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertCount(1, $metrics);
+        $metric = $metrics[0];
+        $this->assertInstanceOf(Metric::class, $metric);
+        $this->assertSame('viewability', $metric->getType());
+    }
+
+    public function testImpMetricSetAsAnArrayIsReturnedAsACollectionOfTheSameMetrics(): void
+    {
+        $metric = (new Metric())->setType('viewability');
+
+        $metrics = (new Imp())->setMetric([$metric])->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertSame([$metric], $metrics->all());
+    }
+
+    public function testImpMetricSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $metrics = new Collection([(new Metric())->setType('viewability')], Metric::class);
+
+        $this->assertSame($metrics, (new Imp())->setMetric($metrics)->getMetric());
+    }
+
     public function testImpGetBanner(): void
     {
         $imp = new Imp();
@@ -388,6 +418,36 @@ class ImpressionObjectsTest extends TestCase
     {
         $banner = new Banner();
         $this->assertNull($banner->getFormat());
+    }
+
+    public function testBannerFormatHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","banner":{"format":[{"w":300,"h":250}]}}]}';
+
+        $formats = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getBanner()?->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertCount(1, $formats);
+        $format = $formats[0];
+        $this->assertInstanceOf(Format::class, $format);
+        $this->assertSame(300, $format->getW());
+    }
+
+    public function testBannerFormatSetAsAnArrayIsReturnedAsACollectionOfTheSameFormats(): void
+    {
+        $format = (new Format())->setW(300);
+
+        $formats = (new Banner())->setFormat([$format])->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertSame([$format], $formats->all());
+    }
+
+    public function testBannerFormatSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $formats = new Collection([(new Format())->setW(300)], Format::class);
+
+        $this->assertSame($formats, (new Banner())->setFormat($formats)->getFormat());
     }
 
     public function testBannerSetBtype(): void

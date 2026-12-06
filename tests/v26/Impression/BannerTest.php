@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v26\Impression;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v26\Impression\Banner;
 use OpenRTB\v26\Impression\Format;
+use OpenRTB\v26\Util\Parser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -46,7 +48,7 @@ final class BannerTest extends TestCase
         $banner = new Banner();
         $format = [new Format()];
         $banner->setFormat($format);
-        $this->assertEquals($format, $banner->getFormat());
+        $this->assertSame($format, $banner->getFormat()?->all());
     }
 
     public function testGetFormat(): void
@@ -54,7 +56,42 @@ final class BannerTest extends TestCase
         $banner = new Banner();
         $format = [new Format()];
         $banner->setFormat($format);
-        $this->assertEquals($format, $banner->getFormat());
+        $this->assertSame($format, $banner->getFormat()?->all());
+    }
+
+    public function testGetFormatReturnsNullWhenNoFormatIsSet(): void
+    {
+        $this->assertNull((new Banner())->getFormat());
+    }
+
+    public function testFormatHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","banner":{"format":[{"w":300,"h":250}]}}]}';
+
+        $formats = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getBanner()?->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertCount(1, $formats);
+        $format = $formats[0];
+        $this->assertInstanceOf(Format::class, $format);
+        $this->assertSame(300, $format->getW());
+    }
+
+    public function testFormatSetAsAnArrayIsReturnedAsACollectionOfTheSameFormats(): void
+    {
+        $format = (new Format())->setW(300);
+
+        $formats = (new Banner())->setFormat([$format])->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertSame([$format], $formats->all());
+    }
+
+    public function testFormatSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $formats = new Collection([(new Format())->setW(300)], Format::class);
+
+        $this->assertSame($formats, (new Banner())->setFormat($formats)->getFormat());
     }
 
     public function testSetW(): void

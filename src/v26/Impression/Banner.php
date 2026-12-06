@@ -49,10 +49,18 @@ class Banner implements ObjectInterface
         return $this->set('format', $format);
     }
 
-    /** @return list<Format>|null */
-    public function getFormat(): ?array
+    /** @return Collection<Format>|null */
+    public function getFormat(): ?Collection
     {
-        return $this->get('format');
+        $format = $this->get('format');
+        if ($format instanceof Collection) {
+            return $format;
+        }
+        if (is_array($format)) {
+            return new Collection($format, Format::class);
+        }
+
+        return null;
     }
 
     public function setW(int $w): static
