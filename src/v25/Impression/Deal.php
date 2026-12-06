@@ -53,6 +53,38 @@ class Deal extends CommonDeal
         return $this->get('bidfloorcur');
     }
 
+    /**
+     * @deprecated OpenRTB 2.x names the deal floor bidfloor; use setBidfloor()
+     */
+    public function setFlr(float $flr): static
+    {
+        return $this->setBidfloor($flr);
+    }
+
+    /**
+     * @deprecated OpenRTB 2.x names the deal floor bidfloor; use getBidfloor()
+     */
+    public function getFlr(): ?float
+    {
+        return $this->getBidfloor();
+    }
+
+    /**
+     * @deprecated OpenRTB 2.x names the deal floor currency bidfloorcur; use setBidfloorcur()
+     */
+    public function setFlrcur(string $flrcur): static
+    {
+        return $this->setBidfloorcur($flrcur);
+    }
+
+    /**
+     * @deprecated OpenRTB 2.x names the deal floor currency bidfloorcur; use getBidfloorcur()
+     */
+    public function getFlrcur(): ?string
+    {
+        return $this->getBidfloorcur();
+    }
+
     public function setAt(int $at): static
     {
         return $this->set('at', $at);
