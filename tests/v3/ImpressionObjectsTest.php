@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v3;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\v3\BidRequest as Request;
 use OpenRTB\v3\Enums\AuctionType;
 use OpenRTB\v3\Enums\Impression\DeliveryMethod;
@@ -38,7 +39,7 @@ class ImpressionObjectsTest extends TestCase
             ->setFlr(2.50)
             ->setFlrcur('USD')
             ->setWseat(['seat-1'])
-            ->setWadv(['adv-1']);
+            ->setWadomain(['adv-1']);
         $this->assertEquals('deal-123', $deal->getId());
         $this->assertEquals(AuctionType::FIRST_PRICE, $deal->getAt());
         $this->assertEquals(2.50, $deal->getFlr());
@@ -46,9 +47,9 @@ class ImpressionObjectsTest extends TestCase
         $wseat = $deal->getWseat();
         $this->assertNotNull($wseat);
         $this->assertEquals(['seat-1'], $wseat->toArray());
-        $wadv = $deal->getWadv();
-        $this->assertNotNull($wadv);
-        $this->assertEquals(['adv-1'], $wadv->toArray());
+        $wadomain = $deal->getWadomain();
+        $this->assertNotNull($wadomain);
+        $this->assertEquals(['adv-1'], $wadomain->toArray());
 
         $spec = (new Spec())->setPlacement((new Placement())->setTagid('p1'));
         $placement = $spec->getPlacement();
@@ -141,6 +142,49 @@ class ImpressionObjectsTest extends TestCase
         $this->assertSame('float', Deal::getSchema()['flr']);
         $this->assertSame('string', Deal::getSchema()['flrcur']);
         $this->assertArrayNotHasKey('bidfloor', Deal::getSchema());
+    }
+
+    public function testDealSchemaNamesTheAdvertiserDomainsWadomain(): void
+    {
+        $schema = Deal::getSchema();
+
+        $this->assertArrayHasKey('wadomain', $schema);
+        $this->assertSame(['string'], $schema['wadomain']);
+        $this->assertArrayNotHasKey('wadv', $schema);
+    }
+
+    public function testDealSerialisesTheAdvertiserDomainsAsWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadomain(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testDealSetWadomainAcceptsACollection(): void
+    {
+        $deal = (new Deal())->setWadomain(new Collection(['advertiser.com', 'other.com'], 'string'));
+
+        $this->assertSame(['wadomain' => ['advertiser.com', 'other.com']], $deal->toArray());
+    }
+
+    public function testDealParsedFromARequestReadsWadomain(): void
+    {
+        $json = '{"id":"req-1","item":[{"id":"item-1","deal":[{"id":"deal-1","wadomain":["advertiser.com"]}]}]}';
+
+        $deal = Parser::parseBidRequest($json)->getItem()?->offsetGet(0)?->getDeal()?->offsetGet(0);
+
+        $this->assertInstanceOf(Deal::class, $deal);
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+    }
+
+    public function testDealSetWadvAndGetWadvAreAliasesOfWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadv(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadv()?->toArray());
     }
 
     public function testSpecObject(): void
