@@ -62,10 +62,18 @@ class Imp implements ObjectInterface
         return $this->set('metric', $metric);
     }
 
-    /** @return list<Metric>|null */
-    public function getMetric(): ?array
+    /** @return Collection<Metric>|null */
+    public function getMetric(): ?Collection
     {
-        return $this->get('metric');
+        $metric = $this->get('metric');
+        if ($metric instanceof Collection) {
+            return $metric;
+        }
+        if (is_array($metric)) {
+            return new Collection($metric, Metric::class);
+        }
+
+        return null;
     }
 
     public function setBanner(Banner $banner): static

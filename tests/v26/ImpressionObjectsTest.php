@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v26;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v26\Impression\Audio;
 use OpenRTB\v26\Impression\Banner;
@@ -14,6 +15,7 @@ use OpenRTB\v26\Impression\Metric;
 use OpenRTB\v26\Impression\Native;
 use OpenRTB\v26\Impression\Pmp;
 use OpenRTB\v26\Impression\Video;
+use OpenRTB\v26\Util\Parser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -63,7 +65,7 @@ class ImpressionObjectsTest extends TestCase
             ->setExt($ext);
 
         $this->assertEquals('imp-1', $imp->getId());
-        $this->assertEquals([$metric], $imp->getMetric());
+        $this->assertSame([$metric], $imp->getMetric()?->all());
         $this->assertSame($banner, $imp->getBanner());
         $this->assertSame($video, $imp->getVideo());
         $this->assertSame($audio, $imp->getAudio());
@@ -83,6 +85,41 @@ class ImpressionObjectsTest extends TestCase
         $this->assertEquals(30, $imp->getExp());
         $this->assertEquals(1234567890.5, $imp->getDt());
         $this->assertSame($ext, $imp->getExt());
+    }
+
+    public function testImpGetMetricReturnsNullWhenNoMetricIsSet(): void
+    {
+        $this->assertNull((new Imp())->getMetric());
+    }
+
+    public function testImpMetricHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","metric":[{"type":"viewability","value":0.5}]}]}';
+
+        $metrics = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertCount(1, $metrics);
+        $metric = $metrics[0];
+        $this->assertInstanceOf(Metric::class, $metric);
+        $this->assertSame('viewability', $metric->getType());
+    }
+
+    public function testImpMetricSetAsAnArrayIsReturnedAsACollectionOfTheSameMetrics(): void
+    {
+        $metric = (new Metric())->setType('viewability');
+
+        $metrics = (new Imp())->setMetric([$metric])->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertSame([$metric], $metrics->all());
+    }
+
+    public function testImpMetricSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $metrics = new Collection([(new Metric())->setType('viewability')], Metric::class);
+
+        $this->assertSame($metrics, (new Imp())->setMetric($metrics)->getMetric());
     }
 
     public function testAudioObject(): void
@@ -130,7 +167,7 @@ class ImpressionObjectsTest extends TestCase
             ->setVcm(1)
             ->setExt($ext);
 
-        $this->assertEquals([$format], $banner->getFormat());
+        $this->assertSame([$format], $banner->getFormat()?->all());
         $this->assertEquals(300, $banner->getW());
         $this->assertEquals(250, $banner->getH());
         $this->assertEquals(1, $banner->getPos());
@@ -265,7 +302,7 @@ class ImpressionObjectsTest extends TestCase
             ->setExt($ext);
 
         $this->assertEquals(1, $pmp->getPrivateAuction());
-        $this->assertEquals([$deal], $pmp->getDeals());
+        $this->assertSame([$deal], $pmp->getDeals()?->all());
         $this->assertSame($ext, $pmp->getExt());
     }
 

@@ -4,9 +4,11 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v26\Context;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v26\Context\SupplyChain;
 use OpenRTB\v26\Context\SupplyChain\Node as SupplyChainNode;
+use OpenRTB\v26\Util\Parser;
 use PHPUnit\Framework\TestCase;
 
 /**
@@ -64,7 +66,7 @@ final class SupplyChainTest extends TestCase
         $node = new SupplyChainNode();
         $nodes = [$node];
         $supplyChain->setNodes($nodes);
-        $this->assertEquals($nodes, $supplyChain->getNodes());
+        $this->assertSame($nodes, $supplyChain->getNodes()?->all());
     }
 
     public function testGetNodes(): void
@@ -72,7 +74,42 @@ final class SupplyChainTest extends TestCase
         $supplyChain = new SupplyChain();
         $node = new SupplyChainNode();
         $supplyChain->setNodes([$node]);
-        $this->assertEquals([$node], $supplyChain->getNodes());
+        $this->assertSame([$node], $supplyChain->getNodes()?->all());
+    }
+
+    public function testGetNodesReturnsNullWhenNoNodesAreSet(): void
+    {
+        $this->assertNull((new SupplyChain())->getNodes());
+    }
+
+    public function testNodesHydratedFromJsonAreReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1"}],"source":{"schain":{"complete":1,"ver":"1.0","nodes":[{"asi":"exchange.example","sid":"seller-1","hp":1}]}}}';
+
+        $nodes = (new Parser())->parseBidRequest($json)->getSource()?->getSchain()?->getNodes();
+
+        $this->assertInstanceOf(Collection::class, $nodes);
+        $this->assertCount(1, $nodes);
+        $node = $nodes[0];
+        $this->assertInstanceOf(SupplyChainNode::class, $node);
+        $this->assertSame('exchange.example', $node->getAsi());
+    }
+
+    public function testNodesSetAsAnArrayAreReturnedAsACollectionOfTheSameNodes(): void
+    {
+        $node = (new SupplyChainNode())->setAsi('exchange.example');
+
+        $nodes = (new SupplyChain())->setNodes([$node])->getNodes();
+
+        $this->assertInstanceOf(Collection::class, $nodes);
+        $this->assertSame([$node], $nodes->all());
+    }
+
+    public function testNodesSetAsACollectionAreReturnedAsTheSameCollection(): void
+    {
+        $nodes = new Collection([(new SupplyChainNode())->setAsi('exchange.example')], SupplyChainNode::class);
+
+        $this->assertSame($nodes, (new SupplyChain())->setNodes($nodes)->getNodes());
     }
 
     public function testSetExt(): void

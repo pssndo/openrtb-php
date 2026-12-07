@@ -55,10 +55,18 @@ class SupplyChain implements ObjectInterface
         return $this->set('nodes', $nodes);
     }
 
-    /** @return list<SupplyChainNode>|null */
-    public function getNodes(): ?array
+    /** @return Collection<SupplyChainNode>|null */
+    public function getNodes(): ?Collection
     {
-        return $this->get('nodes');
+        $nodes = $this->get('nodes');
+        if ($nodes instanceof Collection) {
+            return $nodes;
+        }
+        if (is_array($nodes)) {
+            return new Collection($nodes, SupplyChainNode::class);
+        }
+
+        return null;
     }
 
     public function setExt(Ext $ext): static

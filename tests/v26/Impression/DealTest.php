@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v26\Impression;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v26\BidRequest;
 use OpenRTB\v26\Impression\Deal;
@@ -33,8 +34,9 @@ final class DealTest extends TestCase
         $this->assertEquals('int', $schema['at']);
         $this->assertArrayHasKey('wseat', $schema);
         $this->assertEquals(['string'], $schema['wseat']);
-        $this->assertArrayHasKey('wadv', $schema);
-        $this->assertEquals(['string'], $schema['wadv']);
+        $this->assertArrayHasKey('wadomain', $schema);
+        $this->assertEquals(['string'], $schema['wadomain']);
+        $this->assertArrayNotHasKey('wadv', $schema);
         $this->assertArrayHasKey('ext', $schema);
         $this->assertEquals(Ext::class, $schema['ext']);
     }
@@ -98,6 +100,53 @@ final class DealTest extends TestCase
 
         $this->assertSame(1.5, $deal->getBidfloor());
         $this->assertSame('EUR', $deal->getBidfloorcur());
+    }
+
+    public function testSetFlrAndSetFlrcurWriteBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setFlr(1.5)->setFlrcur('EUR');
+
+        $this->assertSame(['id' => 'deal-1', 'bidfloor' => 1.5, 'bidfloorcur' => 'EUR'], $deal->toArray());
+        $this->assertSame(1.5, $deal->getBidfloor());
+        $this->assertSame('EUR', $deal->getBidfloorcur());
+    }
+
+    public function testGetFlrAndGetFlrcurReadBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'bidfloor' => 2.25, 'bidfloorcur' => 'DKK'], Deal::class);
+
+        $this->assertSame(2.25, $deal->getFlr());
+        $this->assertSame('DKK', $deal->getFlrcur());
+    }
+
+    public function testSerialisesTheAdvertiserDomainsAsWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadomain(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testSetWadomainAcceptsACollection(): void
+    {
+        $deal = (new Deal())->setWadomain(new Collection(['advertiser.com', 'other.com'], 'string'));
+
+        $this->assertSame(['wadomain' => ['advertiser.com', 'other.com']], $deal->toArray());
+    }
+
+    public function testHydratedFromJsonReadsWadomain(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], Deal::class);
+
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testSetWadvAndGetWadvAreAliasesOfWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadv(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadv()?->toArray());
     }
 
     public function testSetBidfloorcur(): void

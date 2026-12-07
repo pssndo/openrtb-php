@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace OpenRTB\Tests\v25;
 
+use OpenRTB\Common\Collection;
 use OpenRTB\Common\Resources\Ext;
 use OpenRTB\v25\BidRequest;
 use OpenRTB\v25\Impression\Audio;
@@ -138,6 +139,36 @@ class ImpressionObjectsTest extends TestCase
     {
         $imp = new Imp();
         $this->assertNull($imp->getMetric());
+    }
+
+    public function testImpMetricHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","metric":[{"type":"viewability","value":0.5}]}]}';
+
+        $metrics = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertCount(1, $metrics);
+        $metric = $metrics[0];
+        $this->assertInstanceOf(Metric::class, $metric);
+        $this->assertSame('viewability', $metric->getType());
+    }
+
+    public function testImpMetricSetAsAnArrayIsReturnedAsACollectionOfTheSameMetrics(): void
+    {
+        $metric = (new Metric())->setType('viewability');
+
+        $metrics = (new Imp())->setMetric([$metric])->getMetric();
+
+        $this->assertInstanceOf(Collection::class, $metrics);
+        $this->assertSame([$metric], $metrics->all());
+    }
+
+    public function testImpMetricSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $metrics = new Collection([(new Metric())->setType('viewability')], Metric::class);
+
+        $this->assertSame($metrics, (new Imp())->setMetric($metrics)->getMetric());
     }
 
     public function testImpGetBanner(): void
@@ -387,6 +418,36 @@ class ImpressionObjectsTest extends TestCase
     {
         $banner = new Banner();
         $this->assertNull($banner->getFormat());
+    }
+
+    public function testBannerFormatHydratedFromJsonIsReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","banner":{"format":[{"w":300,"h":250}]}}]}';
+
+        $formats = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getBanner()?->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertCount(1, $formats);
+        $format = $formats[0];
+        $this->assertInstanceOf(Format::class, $format);
+        $this->assertSame(300, $format->getW());
+    }
+
+    public function testBannerFormatSetAsAnArrayIsReturnedAsACollectionOfTheSameFormats(): void
+    {
+        $format = (new Format())->setW(300);
+
+        $formats = (new Banner())->setFormat([$format])->getFormat();
+
+        $this->assertInstanceOf(Collection::class, $formats);
+        $this->assertSame([$format], $formats->all());
+    }
+
+    public function testBannerFormatSetAsACollectionIsReturnedAsTheSameCollection(): void
+    {
+        $formats = new Collection([(new Format())->setW(300)], Format::class);
+
+        $this->assertSame($formats, (new Banner())->setFormat($formats)->getFormat());
     }
 
     public function testBannerSetBtype(): void
@@ -899,6 +960,61 @@ class ImpressionObjectsTest extends TestCase
         $this->assertSame('EUR', $deal->getBidfloorcur());
     }
 
+    public function testDealSetFlrAndSetFlrcurWriteBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setFlr(1.5)->setFlrcur('EUR');
+
+        $this->assertSame(['id' => 'deal-1', 'bidfloor' => 1.5, 'bidfloorcur' => 'EUR'], $deal->toArray());
+        $this->assertSame(1.5, $deal->getBidfloor());
+        $this->assertSame('EUR', $deal->getBidfloorcur());
+    }
+
+    public function testDealGetFlrAndGetFlrcurReadBidfloorAndBidfloorcur(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'bidfloor' => 2.25, 'bidfloorcur' => 'DKK'], Deal::class);
+
+        $this->assertSame(2.25, $deal->getFlr());
+        $this->assertSame('DKK', $deal->getFlrcur());
+    }
+
+    public function testDealSchemaUsesWadomainForTheAdvertiserDomains(): void
+    {
+        $schema = Deal::getSchema();
+
+        $this->assertSame(['string'], $schema['wadomain']);
+        $this->assertArrayNotHasKey('wadv', $schema);
+    }
+
+    public function testDealSerialisesTheAdvertiserDomainsAsWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadomain(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testDealSetWadomainAcceptsACollection(): void
+    {
+        $deal = (new Deal())->setWadomain(new Collection(['advertiser.com', 'other.com'], 'string'));
+
+        $this->assertSame(['wadomain' => ['advertiser.com', 'other.com']], $deal->toArray());
+    }
+
+    public function testDealHydratedFromJsonReadsWadomain(): void
+    {
+        $deal = (new Parser())->hydrate(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], Deal::class);
+
+        $this->assertSame(['advertiser.com'], $deal->getWadomain()?->toArray());
+    }
+
+    public function testDealSetWadvAndGetWadvAreAliasesOfWadomain(): void
+    {
+        $deal = (new Deal())->setId('deal-1')->setWadv(['advertiser.com']);
+
+        $this->assertSame(['id' => 'deal-1', 'wadomain' => ['advertiser.com']], $deal->toArray());
+        $this->assertSame(['advertiser.com'], $deal->getWadv()?->toArray());
+    }
+
     public function testPmpGetSchema(): void
     {
         $schema = Pmp::getSchema();
@@ -929,6 +1045,37 @@ class ImpressionObjectsTest extends TestCase
     {
         $pmp = new Pmp();
         $this->assertNull($pmp->getDeals());
+    }
+
+    public function testPmpDealsHydratedFromJsonAreReturnedAsACollection(): void
+    {
+        $json = '{"id":"req-1","imp":[{"id":"imp-1","pmp":{"private_auction":1,"deals":[{"id":"deal-1","bidfloor":1.5,"bidfloorcur":"EUR"}]}}]}';
+
+        $deals = (new Parser())->parseBidRequest($json)->getImp()?->offsetGet(0)?->getPmp()?->getDeals();
+
+        $this->assertInstanceOf(Collection::class, $deals);
+        $this->assertCount(1, $deals);
+        $deal = $deals[0];
+        $this->assertInstanceOf(Deal::class, $deal);
+        $this->assertSame('deal-1', $deal->getId());
+        $this->assertSame(1.5, $deal->getBidfloor());
+    }
+
+    public function testPmpDealsSetAsAnArrayAreReturnedAsACollectionOfTheSameDeals(): void
+    {
+        $deal = (new Deal())->setId('deal-1');
+
+        $deals = (new Pmp())->setDeals([$deal])->getDeals();
+
+        $this->assertInstanceOf(Collection::class, $deals);
+        $this->assertSame([$deal], $deals->all());
+    }
+
+    public function testPmpDealsSetAsACollectionAreReturnedAsTheSameCollection(): void
+    {
+        $deals = new Collection([(new Deal())->setId('deal-1')], Deal::class);
+
+        $this->assertSame($deals, (new Pmp())->setDeals($deals)->getDeals());
     }
 
     public function testPmpSetExt(): void
